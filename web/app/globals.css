@@ -84,3 +84,28 @@ body {
   margin: 0;
   color: #b42318;
 }
+
+.auth-nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+  color: #ffffff;
+}
+
+.auth-nav button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.auth-form {
+  max-width: 360px;
+}
+
+.owner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+}

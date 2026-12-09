@@ -73,6 +73,12 @@ const recipeScheme = new Schema(
       trim: true,
       maxlength: 5000,
     },
+    // The user who created the recipe. Set from the session, never from the body.
+    owner: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: [true, "Owner is required"],
+    },
   },
   {
     timestamps: true,

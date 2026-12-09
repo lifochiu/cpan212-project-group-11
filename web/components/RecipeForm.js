@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useAuth } from "./AuthProvider";
 
 const emptyIngredient = { name: "", quantity: "", unit: "" };
 
@@ -25,6 +26,8 @@ function normalizeDetails(details = {}) {
 
 export default function RecipeForm({ recipe }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const { user, loading } = useAuth();
   const [values, setValues] = useState({
     name: recipe?.name ?? "",
     description: recipe?.description ?? "",
@@ -81,6 +84,12 @@ export default function RecipeForm({ recipe }) {
       );
       const body = await response.json();
 
+      // The session ended (or the cookie was stale): log in, then come back here.
+      if (response.status === 401) {
+        router.push(`/login?next=${encodeURIComponent(pathname)}`);
+        return;
+      }
+
       if (!response.ok) {
         setErrors(normalizeDetails(body.error.details));
         setFormError(body.error.message);
@@ -107,6 +116,15 @@ export default function RecipeForm({ recipe }) {
         />
         <FieldError message={errors[name]} />
       </label>
+    );
+  }
+
+  // Editing someone else's recipe: the API would answer 403, so don't show the form.
+  if (recipe && !loading && user && user.id !== recipe.owner) {
+    return (
+      <p className="form-error" role="alert">
+        You can only edit recipes you created.
+      </p>
     );
   }
 

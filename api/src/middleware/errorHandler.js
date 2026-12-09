@@ -16,6 +16,12 @@ export function errorHandler(err, req, res, next) {
     return next(err);
   }
 
+  if (err.type === "entity.too.large") {
+    return res.status(413).json({
+      error: { message: "Request body is too big. The limit is 10kb." },
+    });
+  }
+
   if (err.type === "entity.parse.failed") {
     return res
       .status(400)

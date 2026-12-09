@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFromApi } from "@/lib/api";
+import RecipeOwnerActions from "@/components/RecipeOwnerActions";
 
 export default async function RecipePage({ params }) {
   const { id } = await params;
@@ -26,7 +26,7 @@ export default async function RecipePage({ params }) {
       </ul>
       <h2>Instructions</h2>
       <p>{recipe.instructions}</p>
-      <Link href={`/recipes/${recipe.id}/edit`}>Edit recipe</Link>
+      <RecipeOwnerActions recipe={recipe} />
     </>
   );
 }

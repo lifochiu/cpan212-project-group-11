@@ -1,6 +1,18 @@
 import mongoose from "mongoose";
+import bcrypt from "bcryptjs";
 import { Recipe } from "./models/recipe.js";
 import { MealPlan } from "./models/mealPlan.js";
+import { User, BCRYPT_COST } from "./models/user.js";
+
+// Demo accounts for class and the curl tests in README.md. Not real passwords.
+const sampleUsers = [
+  { name: "Ava Martin", email: "ava@example.com", password: "mealplanner-demo-ava" },
+  { name: "Sam Lee", email: "sam@example.com", password: "mealplanner-demo-sam" },
+];
+
+// Fixed ids so the curl tests in README.md can use them after every seed.
+const AVA_RECIPE_ID = "675000000000000000000001"; // Scrambled Eggs on Toast
+const AVA_PLAN_ID = "675000000000000000000101"; // Monday
 
 // [name, category, servings, prep minutes, cook minutes, main ingredient]
 const rows = [
@@ -36,7 +48,8 @@ const rows = [
   ["Zucchini Muffins", "snack", 12, 15, 22, "Zucchini"],
 ];
 
-const recipes = rows.map(([name, category, servings, prep, cook, main]) => ({
+const recipes = rows.map(([name, category, servings, prep, cook, main], index) => ({
+  ...(index === 0 && { _id: AVA_RECIPE_ID }),
   name,
   description: `${name}, a simple ${category} recipe made with ${main.toLowerCase()}.`,
   category,
@@ -61,12 +74,30 @@ try {
 
   await MealPlan.deleteMany();
   await Recipe.deleteMany();
+  await User.deleteMany();
 
-  const saved = await Recipe.insertMany(recipes);
+  const [ava, sam] = await User.insertMany(
+    await Promise.all(
+      sampleUsers.map(async ({ password, ...user }) => ({
+        ...user,
+        passwordHash: await bcrypt.hash(password, BCRYPT_COST),
+      })),
+    ),
+  );
+
+  // Ava owns every other recipe (starting with the first), Sam the rest.
+  const saved = await Recipe.insertMany(
+    recipes.map((recipe, index) => ({
+      ...recipe,
+      owner: index % 2 === 0 ? ava._id : sam._id,
+    })),
+  );
   const idOf = (name) => saved.find((recipe) => recipe.name === name).id;
 
   const plans = await MealPlan.insertMany([
     {
+      _id: AVA_PLAN_ID,
+      owner: ava._id,
       name: "Monday",
       date: "2026-11-23",
       recipes: [
@@ -76,6 +107,7 @@ try {
       ],
     },
     {
+      owner: sam._id,
       name: "Tuesday",
       date: "2026-11-24",
       recipes: [
@@ -85,13 +117,16 @@ try {
       ],
     },
     {
+      owner: ava._id,
       name: "Wednesday",
       date: "2026-11-25",
       recipes: [idOf("French Toast"), idOf("Vegetable Curry")],
     },
   ]);
 
-  console.log(`Seeded ${saved.length} recipes and ${plans.length} meal plans.`);
+  console.log(
+    `Seeded 2 users, ${saved.length} recipes and ${plans.length} meal plans.`,
+  );
 } catch (error) {
   console.error("Seed failed:", error.message);
   process.exitCode = 1;

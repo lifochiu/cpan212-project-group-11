@@ -1,4 +1,5 @@
 import { HttpError } from "../utils/httpError.js";
+import { checkOwner } from "../middleware/requireAuth.js";
 
 import { Recipe } from "../models/recipe.js";
 
@@ -56,21 +57,26 @@ export async function getRecipes(req, res) {
 }
 
 export async function createRecipes(req, res) {
-  const recipe = await Recipe.create(req.body);
+  // The owner comes from the session, never from the body (validateRecipe drops unknown fields),
+  // so nobody can create a recipe in someone else's name.
+  const recipe = await Recipe.create({ ...req.body, owner: req.user._id });
   res.location(`/api/recipe/${recipe.id}`).status(201).json({ data: recipe });
 }
 
 export async function updateRecipes(req, res) {
-  const recipe = await Recipe.findByIdAndUpdate(req.params.id, req.body, {
-    returnDocument: "after",
-    runValidators: true,
-  });
+  // Find it first, check the owner, then change it: 404, then 403, then 200.
+  const recipe = await Recipe.findById(req.params.id);
   if (!recipe) throw new HttpError(404, "Recipe not found");
+  checkOwner(recipe, req.user);
+  recipe.set(req.body);
+  await recipe.save();
   res.json({ data: recipe });
 }
 
 export async function deleteRecipes(req, res) {
-  const recipe = await Recipe.findByIdAndDelete(req.params.id);
+  const recipe = await Recipe.findById(req.params.id);
   if (!recipe) throw new HttpError(404, "Recipe not found");
+  checkOwner(recipe, req.user);
+  await recipe.deleteOne();
   res.status(204).end();
 }

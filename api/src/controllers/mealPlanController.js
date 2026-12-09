@@ -1,5 +1,6 @@
 import { MealPlan } from "../models/mealPlan.js";
 import { HttpError } from "../utils/httpError.js";
+import { checkOwner } from "../middleware/requireAuth.js";
 
 const FIELDS = ["name", "date", "recipes"];
 
@@ -23,22 +24,28 @@ export async function getMealPlan(req, res) {
 }
 
 export async function createMealPlan(req, res) {
-  const plan = await MealPlan.create(pickFields(req.body));
+  // The owner comes from the session, never from the body (pickFields drops it).
+  const plan = await MealPlan.create({
+    ...pickFields(req.body),
+    owner: req.user._id,
+  });
   res.location(`/api/meal-plans/${plan.id}`).status(201).json({ data: plan });
 }
 
 export async function updateMealPlan(req, res) {
-  const plan = await MealPlan.findByIdAndUpdate(
-    req.params.id,
-    pickFields(req.body),
-    { returnDocument: "after", runValidators: true },
-  );
+  // Find it first, check the owner, then change it: 404, then 403, then 200.
+  const plan = await MealPlan.findById(req.params.id);
   if (!plan) throw new HttpError(404, "Meal plan not found");
+  checkOwner(plan, req.user);
+  plan.set(pickFields(req.body));
+  await plan.save();
   res.json({ data: plan });
 }
 
 export async function deleteMealPlan(req, res) {
-  const plan = await MealPlan.findByIdAndDelete(req.params.id);
+  const plan = await MealPlan.findById(req.params.id);
   if (!plan) throw new HttpError(404, "Meal plan not found");
+  checkOwner(plan, req.user);
+  await plan.deleteOne();
   res.status(204).end();
 }

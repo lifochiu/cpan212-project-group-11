@@ -24,6 +24,12 @@ const mealPlanSchema = new Schema(
         message: "at least one recipe is required",
       },
     },
+    // The user who created the meal plan. Set from the session, never from the body.
+    owner: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: [true, "Owner is required"],
+    },
   },
   {
     timestamps: true,

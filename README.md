@@ -12,11 +12,12 @@ Requirements: Node 24 and a MongoDB database (local or Atlas).
 cd api
 npm install
 cp .env.example .env
+node -e "console.log(crypto.randomBytes(32).toString('base64'))"
 npm run seed
 npm run dev
 ```
 
-The API runs at http://localhost:4000.
+In `api/.env`, set `MONGODB_URI`, and paste the random value the `node -e` line printed after `SESSION_SECRET=`. The API runs at http://localhost:4000.
 
 ## 2. Frontend (folder: web/)
 
@@ -36,10 +37,12 @@ Open http://localhost:3000.
 api/.env
 
 - PORT: Server port. Default is 4000
+- NODE_ENV: `production` when deployed. Then the session cookie is only sent over HTTPS (`secure`). Leave it as `development` on your computer.
 - USDA_API_KEY: Required for the external food search endpoint
 - MONGODB_URI: Required. The API stops with a message if it is missing.
   - Local: mongodb://127.0.0.1:27017/mealplanner
   - Atlas: copy the connection string from Connect > Drivers
+- SESSION_SECRET: Required. A long random value that signs the session cookie. The API stops with a message if it is missing. Make one with `node -e "console.log(crypto.randomBytes(32).toString('base64'))"`.
 
 web/.env.local
 
@@ -47,7 +50,14 @@ web/.env.local
 
 # Seed data
 
-Run `npm run seed` in api/. It deletes all recipes and meal plans, then creates 30 recipes and 3 meal plans. Existing data is lost.
+Run `npm run seed` in api/. It deletes all users, recipes and meal plans, then creates 2 demo users, 30 recipes and 3 meal plans. Existing data is lost.
+
+| Demo user | Email           | Password             | Owns                                       |
+| --------- | --------------- | -------------------- | ------------------------------------------ |
+| Ava       | ava@example.com | mealplanner-demo-ava | 15 recipes, the Monday and Wednesday plans |
+| Sam       | sam@example.com | mealplanner-demo-sam | 15 recipes, the Tuesday plan               |
+
+These are demo accounts for testing, not real passwords.
 
 # Recipe list query parameters
 
@@ -71,13 +81,37 @@ Example: /api/recipe?category=dinner&sort=-cookTimeMinutes&page=2&limit=4
 
 A meal plan stores references to recipes. GET /api/meal-plans/:id returns the full recipes using populate.
 
+# Authentication and security
+
+Users register and log in, and the API remembers them with a session (express-session, stored in MongoDB with connect-mongo).
+
+| Route                   | What it does                                                                              |
+| ----------------------- | ----------------------------------------------------------------------------------------- |
+| POST /api/auth/register | Creates an account (name, email, password) and logs in. 201, or 409 if the email is taken |
+| POST /api/auth/login    | Logs in. 401 with the same message for an unknown email and a wrong password              |
+| POST /api/auth/logout   | Ends the session. 204                                                                     |
+| GET /api/auth/me        | The signed-in user, or 401                                                                |
+
+- Passwords are 8 characters to 72 bytes and stored only as a bcrypt hash (bcryptjs, cost 12). The hash is never in a response.
+- The session cookie `mealplanner.sid` is `httpOnly`, `sameSite: 'lax'`, and `secure` when `NODE_ENV=production`. The session id is regenerated on register and login.
+- Reading recipes and meal plans is public. Creating, changing and deleting needs a signed-in user (401 without one).
+- Each recipe and meal plan has an `owner`, set from the session. Only the owner can change or delete it; anyone else gets 403.
+- `helmet()` adds security headers to every response.
+- Register and login are rate limited with express-rate-limit: 5 failed tries per 15 minutes, then 429.
+- Request bodies over 10kb get 413.
+- The web app has Log in and Register pages, a header that shows who is signed in with a Log out button, and sends you to the login page from the new and edit pages when you are signed out. Edit and Delete only show on your own recipes.
+
+No real password, connection string, API key or session secret has been committed to this repository or its history, so none had to be changed.
+
 # Testing
 
-The curl requests are in api/README.md.
+The curl requests are in the Testing section of api/README.md. They use a cookie jar and run top to bottom after `npm run seed` and a fresh start of the API. On Windows, run them in Git Bash.
 
 # AI use
 
 Using codex for provide function example and testing code base logic
+
+M5: Claude Code helped giving example and test authentication and security.
 
 ## Group 11 members:
 

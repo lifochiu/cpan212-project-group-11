@@ -22,3 +22,13 @@ Chiu Li Feng
 
 - Move backend related code to api/ and connect to MongoDB
 - Design recipe and meal plan structures, seed script and list query
+
+## M5
+
+Chiu Li Feng
+
+- Add the User model, register, login, logout and me routes with bcryptjs and express-session (sessions stored with connect-mongo)
+- Protect create, update and delete routes with requireAuth (401) and owner checks (403) on recipes and meal plans
+- Add helmet, the login and register rate limit (429) and the 10kb body limit (413)
+- Add the login and register pages, the signed-in header with Log out, proxy.js redirects and owner-only Edit and Delete buttons
+- Update the seed with demo users, .env.example, and the curl tests in api/README.md

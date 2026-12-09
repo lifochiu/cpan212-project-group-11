@@ -9,6 +9,7 @@ import {
 import { validateRecipe } from "../middleware/validateRecipe.js";
 import mongoose from "mongoose";
 import { HttpError } from "../utils/httpError.js";
+import { requireAuth } from "../middleware/requireAuth.js";
 
 export const RecipesRouter = Router();
 
@@ -21,6 +22,12 @@ RecipesRouter.param("id", (req, res, next, id) => {
 
 RecipesRouter.get("/", listRecipes);
 RecipesRouter.get("/:id", getRecipes);
-RecipesRouter.post("/", validateRecipe(), createRecipes);
-RecipesRouter.patch("/:id", validateRecipe({ partial: true }), updateRecipes);
-RecipesRouter.delete("/:id", deleteRecipes);
+// Reading stays public. Creating, changing and deleting need a signed-in user.
+RecipesRouter.post("/", requireAuth, validateRecipe(), createRecipes);
+RecipesRouter.patch(
+  "/:id",
+  requireAuth,
+  validateRecipe({ partial: true }),
+  updateRecipes,
+);
+RecipesRouter.delete("/:id", requireAuth, deleteRecipes);
