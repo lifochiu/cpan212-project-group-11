@@ -1,7 +1,7 @@
 * {
   box-sizing: border-box;
-}
 
+}
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
@@ -108,4 +108,16 @@ body {
   align-items: center;
   gap: 16px;
   margin-top: 24px;
+}
+
+@media (max-width: 600px) {
+  .header {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .main {
+    padding: 12px;
+  }
 }
