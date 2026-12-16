@@ -110,6 +110,7 @@ The curl requests are in the Testing section of api/README.md. They use a cookie
 # AI use
 
 Using codex for provide function example and testing code base logic
+M6: Yasser used ChatGPT for CSS and React examples, GitHub commands and troubleshooting.
 
 M5: Claude Code helped giving example and test authentication and security.
 
@@ -124,3 +125,9 @@ Chiu Li Feng
 lifochiu
 html134
 mrmcmahon23-crypto
+
+## Beyond the checklist
+
+Dark Mode - Yasser Geelle
+
+Users can switch between light mode and dark mode using a button in the navigation bar. The feature changes the background, text, links and form colours. It uses React useState and CSS to switch between both themes.
