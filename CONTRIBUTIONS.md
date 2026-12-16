@@ -32,3 +32,11 @@ Chiu Li Feng
 - Add helmet, the login and register rate limit (429) and the 10kb body limit (413)
 - Add the login and register pages, the signed-in header with Log out, proxy.js redirects and owner-only Edit and Delete buttons
 - Update the seed with demo users, .env.example, and the curl tests in api/README.md
+
+## M6
+
+Yasser Geelle (mrmcmahon23-crypto)
+
+- Improved mobile responsiveness and navigation spacing.
+- Added a dark mode toggle using React useState.
+- Updated CSS for dark backgrounds, text, links and form fields.
