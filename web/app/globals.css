@@ -121,3 +121,24 @@ body {
     padding: 12px;
   }
 }
+body.dark {
+  background: #121212;
+  color: #ffffff;
+  color-scheme: dark;
+}
+
+body.dark .header {
+  background: #1e293b;
+}
+
+body.dark a {
+  color: #93c5fd;
+}
+
+body.dark input,
+body.dark textarea,
+body.dark select {
+  background: #252525;
+  color: white;
+  border: 1px solid #555555;
+}
