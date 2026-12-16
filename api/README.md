@@ -8,10 +8,10 @@ Before you start:
 2. Start the API with `npm run dev` (or restart it if it is already running). The login limit counts failed tries in the API's memory, and a fresh start sets the count to 0.
 3. Run the requests from the `api/` folder. The ones that need a login use the cookie jar `jar.txt`: `-c jar.txt` saves the session cookie and `-b jar.txt` sends it back, the way a browser does.
 
-| Demo user | Email           | Password             |
-| --------- | --------------- | -------------------- |
-| Ava       | ava@example.com | mealplanner-demo-ava |
-| Sam       | sam@example.com | mealplanner-demo-sam |
+| Demo user | Name (log in with) | Email           | Password             |
+| --------- | ------------------ | --------------- | -------------------- |
+| Ava       | Ava Martin         | ava@example.com | mealplanner-demo-ava |
+| Sam       | Sam Lee            | sam@example.com | mealplanner-demo-sam |
 
 These are demo accounts made by the seed script, not real passwords.
 
@@ -136,14 +136,14 @@ curl -i -c jar.txt -b jar.txt -X POST "http://localhost:4000/api/auth/register" 
   -d '{"name":"New User","email":"new@example.com","password":"new-user-password"}'
 ```
 
-### 13. Register the same email again
+### 13. Register a name that is taken
 
-Expected status: 409 Conflict, `"An account with this email already exists"`
+Expected status: 409 Conflict, `"This name is already taken"`. Names don't depend on case, so "new user" is the same as "New User". (An email that is taken also gets 409.)
 
 ```bash
 curl -i -X POST "http://localhost:4000/api/auth/register" \
   -H "Content-Type: application/json" \
-  -d '{"name":"New User","email":"new@example.com","password":"new-user-password"}'
+  -d '{"name":"new user","email":"other@example.com","password":"new-user-password"}'
 ```
 
 ### 14. Who am I
@@ -172,22 +172,22 @@ curl -i -c jar.txt -b jar.txt "http://localhost:4000/api/auth/me"
 
 ### 17. Log in with the wrong password
 
-Expected status: 401 Unauthorized, `"Email or password is incorrect"`
+Expected status: 401 Unauthorized, `"Name or password is incorrect"`
 
 ```bash
 curl -i -X POST "http://localhost:4000/api/auth/login" \
   -H "Content-Type: application/json" \
-  -d '{"email":"ava@example.com","password":"wrong-password"}'
+  -d '{"name":"Ava Martin","password":"wrong-password"}'
 ```
 
-### 18. Log in with an email that has no account
+### 18. Log in with a name that has no account
 
 Expected status: 401 Unauthorized, with the same message as 17, so nobody can use the form to find out who has an account.
 
 ```bash
 curl -i -X POST "http://localhost:4000/api/auth/login" \
   -H "Content-Type: application/json" \
-  -d '{"email":"nobody@example.com","password":"wrong-password"}'
+  -d '{"name":"Nobody","password":"wrong-password"}'
 ```
 
 ## Someone else's data: 403
@@ -199,7 +199,7 @@ Expected status: 200 OK, Sam Lee
 ```bash
 curl -i -c jar.txt -b jar.txt -X POST "http://localhost:4000/api/auth/login" \
   -H "Content-Type: application/json" \
-  -d '{"email":"sam@example.com","password":"mealplanner-demo-sam"}'
+  -d '{"name":"Sam Lee","password":"mealplanner-demo-sam"}'
 ```
 
 ### 20. Sam changes Ava's recipe
@@ -249,7 +249,7 @@ Expected status: 200 OK, Ava Martin. The new login replaces Sam's cookie in the 
 ```bash
 curl -i -c jar.txt -b jar.txt -X POST "http://localhost:4000/api/auth/login" \
   -H "Content-Type: application/json" \
-  -d '{"email":"ava@example.com","password":"mealplanner-demo-ava"}'
+  -d '{"name":"Ava Martin","password":"mealplanner-demo-ava"}'
 ```
 
 ### 25. Ava changes her recipe
@@ -358,7 +358,7 @@ Expected: `401` then `429` five times. Register and login share one limit of 5 f
 for i in 1 2 3 4 5 6; do
   curl -s -o /dev/null -w "%{http_code}\n" -X POST "http://localhost:4000/api/auth/login" \
     -H "Content-Type: application/json" \
-    -d '{"email":"ava@example.com","password":"wrong-password"}'
+    -d '{"name":"Ava Martin","password":"wrong-password"}'
 done
 ```
 

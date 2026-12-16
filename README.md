@@ -52,10 +52,10 @@ web/.env.local
 
 Run `npm run seed` in api/. It deletes all users, recipes and meal plans, then creates 2 demo users, 30 recipes and 3 meal plans. Existing data is lost.
 
-| Demo user | Email           | Password             | Owns                                       |
-| --------- | --------------- | -------------------- | ------------------------------------------ |
-| Ava       | ava@example.com | mealplanner-demo-ava | 15 recipes, the Monday and Wednesday plans |
-| Sam       | sam@example.com | mealplanner-demo-sam | 15 recipes, the Tuesday plan               |
+| Demo user | Name (log in with) | Email           | Password             | Owns                                       |
+| --------- | ------------------ | --------------- | -------------------- | ------------------------------------------ |
+| Ava       | Ava Martin         | ava@example.com | mealplanner-demo-ava | 15 recipes, the Monday and Wednesday plans |
+| Sam       | Sam Lee            | sam@example.com | mealplanner-demo-sam | 15 recipes, the Tuesday plan               |
 
 These are demo accounts for testing, not real passwords.
 
@@ -96,13 +96,14 @@ A meal plan stores references to recipes. GET /api/meal-plans/:id returns the fu
 
 Users register and log in, and the API remembers them with a session (express-session, stored in MongoDB with connect-mongo).
 
-| Route                   | What it does                                                                              |
-| ----------------------- | ----------------------------------------------------------------------------------------- |
-| POST /api/auth/register | Creates an account (name, email, password) and logs in. 201, or 409 if the email is taken |
-| POST /api/auth/login    | Logs in. 401 with the same message for an unknown email and a wrong password              |
-| POST /api/auth/logout   | Ends the session. 204                                                                     |
-| GET /api/auth/me        | The signed-in user, or 401                                                                |
+| Route                   | What it does                                                                                       |
+| ----------------------- | -------------------------------------------------------------------------------------------------- |
+| POST /api/auth/register | Creates an account (name, email, password) and logs in. 201, or 409 if the name or email is taken |
+| POST /api/auth/login    | Logs in with name and password. 401 with the same message for an unknown name and a wrong password |
+| POST /api/auth/logout   | Ends the session. 204                                                                              |
+| GET /api/auth/me        | The signed-in user, or 401                                                                         |
 
+- Users log in with the name they registered with, not their email. Names are unique without regard to case ("Ava Martin" and "ava martin" are the same name, and either one logs in). Emails are unique too.
 - Passwords are 8 characters to 72 bytes and stored only as a bcrypt hash (bcryptjs, cost 12). The hash is never in a response.
 - The session cookie `mealplanner.sid` is `httpOnly`, `sameSite: 'lax'`, and `secure` when `NODE_ENV=production`. The session id is regenerated on register and login.
 - Reading recipes and meal plans is public. Creating, changing and deleting needs a signed-in user (401 without one).

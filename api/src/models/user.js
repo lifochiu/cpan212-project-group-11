@@ -42,4 +42,9 @@ const userSchema = new Schema(
   },
 );
 
+// Users log in with their name, so two accounts can't share one. "Ava" and "ava"
+// count as the same name: the index compares letters without case (strength 2).
+export const NAME_COLLATION = { locale: "en", strength: 2 };
+userSchema.index({ name: 1 }, { unique: true, collation: NAME_COLLATION });
+
 export const User = model("User", userSchema);

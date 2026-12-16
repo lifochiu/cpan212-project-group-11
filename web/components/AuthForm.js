@@ -8,8 +8,9 @@ import { useAuth } from "./AuthProvider";
 const MODES = {
   login: {
     url: "/api/auth/login",
+    // The name chosen when registering. The email is not used to log in.
     fields: [
-      ["email", "Email", "email", "email"],
+      ["name", "Name", "text", "username"],
       ["password", "Password", "password", "current-password"],
     ],
     submit: "Log in",
@@ -18,7 +19,7 @@ const MODES = {
   register: {
     url: "/api/auth/register",
     fields: [
-      ["name", "Name", "text", "name"],
+      ["name", "Name (you log in with this)", "text", "username"],
       ["email", "Email", "email", "email"],
       ["password", "Password (at least 8 characters)", "password", "new-password"],
     ],

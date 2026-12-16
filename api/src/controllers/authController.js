@@ -1,13 +1,13 @@
 import bcrypt from "bcryptjs";
-import { User, BCRYPT_COST } from "../models/user.js";
+import { User, BCRYPT_COST, NAME_COLLATION } from "../models/user.js";
 import { HttpError } from "../utils/httpError.js";
 import { startUserSession, endUserSession } from "../utils/session.js";
 import { SESSION_COOKIE_NAME } from "../session.js";
 
 const DUPLICATE_KEY = 11000;
-// The same message for an unknown email and a wrong password, so this form
+// The same message for an unknown name and a wrong password, so this form
 // can't be used to find out who has an account.
-const LOGIN_FAILED = "Email or password is incorrect";
+const LOGIN_FAILED = "Name or password is incorrect";
 
 // POST /api/auth/register
 export async function register(req, res) {
@@ -40,6 +40,12 @@ export async function register(req, res) {
     await user.save();
   } catch (error) {
     if (error.code === DUPLICATE_KEY) {
+      // keyPattern says which unique index refused it: name or email.
+      if (error.keyPattern?.name) {
+        throw new HttpError(409, "This name is already taken", {
+          name: "Already taken. Choose another name.",
+        });
+      }
       throw new HttpError(409, "An account with this email already exists", {
         email: "Already registered",
       });
@@ -53,14 +59,17 @@ export async function register(req, res) {
 
 // POST /api/auth/login
 export async function login(req, res) {
-  const email = req.body?.email;
+  const name = req.body?.name;
   const password = req.body?.password;
-  // Someone could send {"email": {"$ne": null}} instead of text, or nothing at all.
-  if (typeof email !== "string" || typeof password !== "string") {
+  // Someone could send {"name": {"$ne": null}} instead of text, or nothing at all.
+  if (typeof name !== "string" || typeof password !== "string") {
     throw new HttpError(401, LOGIN_FAILED);
   }
 
-  const user = await User.findOne({ email: email.trim().toLowerCase() });
+  // The name the user registered with, in any case: "ava martin" finds "Ava Martin".
+  const user = await User.findOne({ name: name.trim() }).collation(
+    NAME_COLLATION,
+  );
   if (!user) {
     throw new HttpError(401, LOGIN_FAILED);
   }
