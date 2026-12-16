@@ -5,7 +5,12 @@ import { requestLogger } from "./middleware/request-looger.js";
 import { RecipesRouter } from "./routers/recipeRouter.js";
 import { notFound } from "./middleware/notFound.js";
 import { errorHandler } from "./middleware/errorHandler.js";
-import { getFoods } from "./controllers/foodController.js";
+import {
+  getFoods,
+  listProteins,
+  previewNutrition,
+} from "./controllers/foodController.js";
+import { requireAuth } from "./middleware/requireAuth.js";
 import { MealPlansRouter } from "./routers/mealPlanRouter.js";
 import { sessionMiddleware } from "./session.js";
 import { AuthRouter } from "./routers/authRouter.js";
@@ -27,6 +32,9 @@ app.use(sessionMiddleware);
 app.use("/api/auth", AuthRouter);
 app.use("/api/recipe", RecipesRouter);
 app.get("/api/foods/search", getFoods);
+app.get("/api/proteins", listProteins);
+// Signed-in only: it is used from the recipe form, and each call can use the USDA quota.
+app.post("/api/nutrition/preview", requireAuth, previewNutrition);
 app.use("/api/meal-plans", MealPlansRouter);
 app.use(notFound);
 app.use(errorHandler);

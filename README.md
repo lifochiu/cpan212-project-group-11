@@ -38,7 +38,7 @@ api/.env
 
 - PORT: Server port. Default is 4000
 - NODE_ENV: `production` when deployed. Then the session cookie is only sent over HTTPS (`secure`). Leave it as `development` on your computer.
-- USDA_API_KEY: Required for the external food search endpoint
+- USDA_API_KEY: Required for the food search endpoint, for saving a recipe with proteins, and for the nutrition in the seed data. Get a free key at https://api.data.gov/signup
 - MONGODB_URI: Required. The API stops with a message if it is missing.
   - Local: mongodb://127.0.0.1:27017/mealplanner
   - Atlas: copy the connection string from Connect > Drivers
@@ -76,6 +76,17 @@ An unknown sort or category, or an invalid page or limit, returns 400. A limit a
 The response contains data, total, page, limit and pages.
 
 Example: /api/recipe?category=dinner&sort=-cookTimeMinutes&page=2&limit=4
+
+# Nutrition from USDA FoodData Central
+
+A recipe can list its main proteins: pick one from a fixed list (chicken breast, beef, salmon, egg, tofu, lentils and more) and enter its weight in grams. The list is in `api/src/lib/proteins.js`, and each option points at one USDA food (SR Legacy), so the values do not change between searches.
+
+- `GET /api/proteins` returns the options for the form.
+- `POST /api/nutrition/preview` with `{ "proteins": [{ "key": "egg", "grams": 100 }] }` returns the nutrition without saving anything. It needs a signed-in user. The form's Check nutrition button uses it, so the user can see the numbers before saving.
+- When a recipe is created or changed with `proteins`, the API asks USDA for the calories, protein, fat and carbohydrates per 100 g, multiplies them by the weights and saves the totals in `nutrition`. The values are cached for a day.
+- The recipe page shows the totals and the amounts per serving (totals ÷ servings). They cover the proteins only, not the other ingredients.
+- If USDA cannot be reached, saving a recipe with proteins fails with 502 or 504 and nothing is saved. Reading recipes never calls USDA.
+- `npm run seed` gives the recipes whose main ingredient is a protein a protein and nutrition. Without a working key it prints a warning and saves them without nutrition.
 
 # Related data
 

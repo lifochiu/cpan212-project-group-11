@@ -1,3 +1,48 @@
+import { PROTEIN_KEYS } from "../lib/proteins.js";
+
+const MAX_PROTEINS = 20;
+
+// Checks a list of { key, grams }. Used by recipes and by the nutrition preview.
+// Returns the clean list (or undefined when something is wrong) and the errors,
+// keyed like "proteins[0].grams".
+export function validateProteins(list) {
+  const errors = {};
+  if (!Array.isArray(list)) {
+    return { errors: { proteins: "proteins must be an array" } };
+  }
+  if (list.length > MAX_PROTEINS) {
+    return {
+      errors: { proteins: `proteins can have at most ${MAX_PROTEINS} items` },
+    };
+  }
+
+  const proteins = [];
+  list.forEach((protein, index) => {
+    const path = `proteins[${index}]`;
+    if (typeof protein !== "object" || protein === null || Array.isArray(protein)) {
+      errors[path] = "each protein must be an object";
+      return;
+    }
+    //protein.key
+    if (!PROTEIN_KEYS.includes(protein.key)) {
+      errors[`${path}.key`] = "choose a protein from the list";
+    }
+    //protein.grams
+    if (!Number.isFinite(protein.grams) || protein.grams < 1 || protein.grams > 5000) {
+      errors[`${path}.grams`] = "grams must be a number from 1 to 5000";
+    }
+
+    if (!errors[`${path}.key`] && !errors[`${path}.grams`]) {
+      proteins.push({ key: protein.key, grams: protein.grams });
+    }
+  });
+
+  return {
+    proteins: proteins.length === list.length ? proteins : undefined,
+    errors,
+  };
+}
+
 export function validateRecipeInput(body, { partial = false } = {}) {
   if (typeof body !== "object" || body == null || Array.isArray(body))
     return {
@@ -119,6 +164,13 @@ export function validateRecipeInput(body, { partial = false } = {}) {
       }
     }
   }
+  //proteins (optional, also on create)
+  if (Object.hasOwn(body, "proteins")) {
+    const result = validateProteins(body.proteins);
+    Object.assign(errors, result.errors);
+    if (result.proteins) value.proteins = result.proteins;
+  }
+
   //instructions
   if (shouldValidate("instructions")) {
     if (

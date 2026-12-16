@@ -79,6 +79,34 @@ body {
   margin-bottom: 12px;
 }
 
+.hint {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  color: #52606d;
+}
+
+.nutrition {
+  border-collapse: collapse;
+  margin-bottom: 8px;
+}
+
+.protein-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nutrition-preview {
+  margin-top: 12px;
+}
+
+.nutrition th,
+.nutrition td {
+  padding: 6px 16px 6px 0;
+  border-bottom: 1px solid #d9e0e6;
+  text-align: left;
+}
+
 .form-error,
 .field-error {
   margin: 0;
@@ -133,6 +161,15 @@ body.dark .header {
 
 body.dark a {
   color: #93c5fd;
+}
+
+body.dark .hint {
+  color: #b0b8c1;
+}
+
+body.dark .nutrition th,
+body.dark .nutrition td {
+  border-bottom-color: #444444;
 }
 
 body.dark input,

@@ -3,6 +3,9 @@ import bcrypt from "bcryptjs";
 import { Recipe } from "./models/recipe.js";
 import { MealPlan } from "./models/mealPlan.js";
 import { User, BCRYPT_COST } from "./models/user.js";
+import { PROTEINS, findProtein } from "./lib/proteins.js";
+import { calculateNutrition } from "./services/nutritionService.js";
+import { getNutrientsByIds } from "./services/foodService.js";
 
 // Demo accounts for class and the curl tests in README.md. Not real passwords.
 const sampleUsers = [
@@ -48,6 +51,21 @@ const rows = [
   ["Zucchini Muffins", "snack", 12, 15, 22, "Zucchini"],
 ];
 
+// Main ingredient -> protein key in lib/proteins.js. Recipes not listed have no protein.
+const proteinOf = {
+  Egg: "egg",
+  "Chicken breast": "chicken_breast",
+  "Canned tuna": "canned_tuna",
+  Lentils: "lentils",
+  Chickpeas: "chickpeas",
+  "Beef strips": "beef_sirloin",
+  "Salmon fillet": "salmon",
+  "Ground turkey": "ground_turkey",
+  "Whole chicken": "chicken_meat",
+  Shrimp: "shrimp",
+  Tofu: "tofu",
+};
+
 const recipes = rows.map(([name, category, servings, prep, cook, main], index) => ({
   ...(index === 0 && { _id: AVA_RECIPE_ID }),
   name,
@@ -62,7 +80,35 @@ const recipes = rows.map(([name, category, servings, prep, cook, main], index) =
     { name: "Salt", quantity: 1, unit: "pinch" },
   ],
   instructions: `Prepare the ${main.toLowerCase()} for ${prep} minutes. Cook with the olive oil and salt for ${cook} minutes, then serve.`,
+  proteins: proteinOf[main]
+    ? [{ key: proteinOf[main], grams: 100 * servings }]
+    : [],
 }));
+
+// Adds protein names and USDA nutrition to every recipe. The first call fetches every
+// protein in one USDA request and caches it, so the per-recipe calls need no request.
+// Without a working USDA key the recipes are saved without nutrition, and editing a
+// recipe later fills it in.
+async function addNutrition(list) {
+  try {
+    await getNutrientsByIds(PROTEINS.map((protein) => protein.fdcId));
+    return await Promise.all(
+      list.map(async (recipe) => ({
+        ...recipe,
+        ...(await calculateNutrition(recipe.proteins)),
+      })),
+    );
+  } catch (error) {
+    console.warn(`Nutrition skipped (${error.message}). Check USDA_API_KEY.`);
+    return list.map(({ proteins, ...recipe }) => ({
+      ...recipe,
+      proteins: proteins.map((protein) => ({
+        ...protein,
+        name: findProtein(protein.key).name,
+      })),
+    }));
+  }
+}
 
 if (!process.env.MONGODB_URI) {
   console.error("MONGODB_URI is missing.");
@@ -87,7 +133,7 @@ try {
 
   // Ava owns every other recipe (starting with the first), Sam the rest.
   const saved = await Recipe.insertMany(
-    recipes.map((recipe, index) => ({
+    (await addNutrition(recipes)).map((recipe, index) => ({
       ...recipe,
       owner: index % 2 === 0 ? ava._id : sam._id,
     })),

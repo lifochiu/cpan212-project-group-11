@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getFromApi } from "@/lib/api";
 import RecipeOwnerActions from "@/components/RecipeOwnerActions";
+import NutritionTable from "@/components/NutritionTable";
 
 export default async function RecipePage({ params }) {
   const { id } = await params;
@@ -24,6 +25,27 @@ export default async function RecipePage({ params }) {
           </li>
         ))}
       </ul>
+      {recipe.proteins?.length > 0 && (
+        <>
+          <h2>Protein</h2>
+          <ul>
+            {recipe.proteins.map((protein, index) => (
+              <li key={index}>
+                {protein.grams} g {protein.name}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {recipe.nutrition && (
+        <>
+          <h2>Nutrition</h2>
+          <NutritionTable
+            nutrition={recipe.nutrition}
+            servings={recipe.servings}
+          />
+        </>
+      )}
       <h2>Instructions</h2>
       <p>{recipe.instructions}</p>
       <RecipeOwnerActions recipe={recipe} />

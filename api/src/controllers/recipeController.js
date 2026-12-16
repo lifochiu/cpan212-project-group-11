@@ -2,6 +2,7 @@ import { HttpError } from "../utils/httpError.js";
 import { checkOwner } from "../middleware/requireAuth.js";
 
 import { Recipe } from "../models/recipe.js";
+import { calculateNutrition } from "../services/nutritionService.js";
 
 const SORT_FIELDS = ["name", "cookTimeMinutes", "createdAt"];
 const MAX_LIMIT = 50;
@@ -56,10 +57,19 @@ export async function getRecipes(req, res) {
   res.json({ data: recipe });
 }
 
+// When the body has proteins, add their names and the USDA nutrition totals.
+// Nutrition is never taken from the body (validateRecipe drops it).
+async function withNutrition(body) {
+  if (!body.proteins) return body;
+  const { proteins, nutrition } = await calculateNutrition(body.proteins);
+  return { ...body, proteins, nutrition };
+}
+
 export async function createRecipes(req, res) {
   // The owner comes from the session, never from the body (validateRecipe drops unknown fields),
   // so nobody can create a recipe in someone else's name.
-  const recipe = await Recipe.create({ ...req.body, owner: req.user._id });
+  const body = await withNutrition(req.body);
+  const recipe = await Recipe.create({ ...body, owner: req.user._id });
   res.location(`/api/recipe/${recipe.id}`).status(201).json({ data: recipe });
 }
 
@@ -68,7 +78,7 @@ export async function updateRecipes(req, res) {
   const recipe = await Recipe.findById(req.params.id);
   if (!recipe) throw new HttpError(404, "Recipe not found");
   checkOwner(recipe, req.user);
-  recipe.set(req.body);
+  recipe.set(await withNutrition(req.body));
   await recipe.save();
   res.json({ data: recipe });
 }

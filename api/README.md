@@ -78,6 +78,14 @@ Expected status: 200 OK. Needs a valid `USDA_API_KEY` in `.env` and the USDA API
 curl -i "http://localhost:4000/api/foods/search?q=chicken"
 ```
 
+### 7b. Protein options for the recipe form
+
+Expected status: 200 OK. A list of `{ key, name }`, for example `chicken_breast`. The list and the USDA food each key uses are in `src/lib/proteins.js`.
+
+```bash
+curl -i "http://localhost:4000/api/proteins"
+```
+
 ### 8. Security headers from helmet
 
 Expected: `Content-Security-Policy`, `X-Content-Type-Options: nosniff` and other headers, and no `X-Powered-By`.
@@ -272,6 +280,36 @@ Expected status: 400 Bad Request
 curl -i -c jar.txt -b jar.txt -X PATCH "http://localhost:4000/api/recipe/675000000000000000000001" \
   -H "Content-Type: application/json" \
   -d '{"servings": 999}'
+```
+
+### 27b. Ava adds proteins: nutrition from USDA
+
+Expected status: 200 OK. Needs a valid `USDA_API_KEY`. `proteins` now has the names, and `nutrition` holds the totals for 100 g egg and 200 g chicken breast: 383 kcal and 57.6 g protein.
+
+```bash
+curl -i -c jar.txt -b jar.txt -X PATCH "http://localhost:4000/api/recipe/675000000000000000000001" \
+  -H "Content-Type: application/json" \
+  -d '{"proteins":[{"key":"egg","grams":100},{"key":"chicken_breast","grams":200}]}'
+```
+
+### 27b-2. Preview nutrition without saving
+
+Expected status: 200 OK. `data.nutrition` is 383 kcal and 57.6 g protein, and the recipe is not changed. Without a cookie the answer is 401.
+
+```bash
+curl -i -c jar.txt -b jar.txt -X POST "http://localhost:4000/api/nutrition/preview" \
+  -H "Content-Type: application/json" \
+  -d '{"proteins":[{"key":"egg","grams":100},{"key":"chicken_breast","grams":200}]}'
+```
+
+### 27c. Protein that is not on the list
+
+Expected status: 400 Bad Request, with `proteins[0].key` and `proteins[0].grams` in `details`.
+
+```bash
+curl -i -c jar.txt -b jar.txt -X PATCH "http://localhost:4000/api/recipe/675000000000000000000001" \
+  -H "Content-Type: application/json" \
+  -d '{"proteins":[{"key":"dragon","grams":0}]}'
 ```
 
 ### 28. Ava changes her meal plan
